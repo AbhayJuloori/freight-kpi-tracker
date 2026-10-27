@@ -1,5 +1,7 @@
 # Freight KPI Tracker v2
 
+**Project page:** [abhayjuloori.github.io/work/freight-kpi-tracker](https://abhayjuloori.github.io/work/freight-kpi-tracker/), an investigation workbench built on the accepted evidence run below.
+
 Freight v2 is a portable freight-operations investigation system. It turns one validated
 network snapshot into reproducible cost baselines, normalized exception evidence, held-out
 evaluation, and a ranked operational review queue. The public portfolio consumes a bounded
