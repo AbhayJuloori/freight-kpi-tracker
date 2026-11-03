@@ -11,6 +11,8 @@ or a live Python service.
 The original Snowflake/Power BI implementation remains documented as project history. It is not
 the current runtime.
 
+![Project page workbench: network view, ranked review list, evidence for the selected review, and the precision/recall trade-off](docs/images/workbench.png)
+
 ## What the system does
 
 ```text
@@ -57,6 +59,10 @@ Held-out evaluation at the calibration-selected operating point:
 These are exception-detection metrics, not predicted-cause classification metrics. Per-anomaly
 tables are one-vs-rest. The selected configuration was chosen only from calibration data using
 the recorded cost-aware rule; evaluation metrics were computed afterward.
+
+![Held-out confusion matrix](docs/images/confusion_matrix_heldout.png)
+
+The chart is drawn from the accepted run's `evaluation.json` by `scripts/readme_figures.py`.
 
 ## Leakage and aggregation controls
 
