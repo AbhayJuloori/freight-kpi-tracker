@@ -1,5 +1,7 @@
 # Freight KPI Tracker v2
 
+[![CI](https://github.com/AbhayJuloori/freight-kpi-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/AbhayJuloori/freight-kpi-tracker/actions/workflows/ci.yml)
+
 **Project page:** [abhayjuloori.github.io/work/freight-kpi-tracker](https://abhayjuloori.github.io/work/freight-kpi-tracker/), an investigation workbench built on the accepted evidence run below.
 
 Freight v2 is a portable freight-operations investigation system. It turns one validated

@@ -4,6 +4,7 @@ PIP = $(VENV)/bin/pip
 FREIGHT = $(VENV)/bin/freight-v2
 BOOTSTRAP_PYTHON ?= python3.11
 ARTIFACT_ROOT ?= artifacts/runs
+FIXTURE_DIR ?= $(CURDIR)/.fixture
 PORTFOLIO_DATA ?=
 
 .PHONY: install test lint format-check fixture run export-portfolio clean
@@ -23,7 +24,7 @@ format-check:
 	$(VENV)/bin/ruff format --check src tests scripts/load_snowflake.py scripts/validate_load.py
 
 fixture:
-	$(FREIGHT) build --seed-source TEST --rows 5000 --output /tmp/freight-v2-fixture
+	$(FREIGHT) build --seed-source TEST --rows 5000 --output "$(FIXTURE_DIR)"
 
 run:
 	$(FREIGHT) build --seed-source TEST --rows 5000 --output $(ARTIFACT_ROOT)
