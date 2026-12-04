@@ -9,6 +9,7 @@ artifacts/accepted-run.json
 *.duckdb
 *.duckdb.wal
 .freight-v2-tmp/
+/.fixture/
 .venv/
 .venv-v2/
 *.pyc
