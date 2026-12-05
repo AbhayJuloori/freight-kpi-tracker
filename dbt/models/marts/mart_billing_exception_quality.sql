@@ -1,4 +1,6 @@
 -- How well the contract repricing rule finds the generator's injected billing anomalies, by anomaly type.
+-- Written to results/billing_exception_quality.csv so the README numbers have a committed source.
+{{ config(post_hook="copy (select * from {{ this }} order by anomaly_type) to 'results/billing_exception_quality.csv' (header)") }}
 select
     coalesce(g.anomaly_type, 'NONE') as anomaly_type,
     count(*) as shipments,

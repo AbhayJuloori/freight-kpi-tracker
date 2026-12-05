@@ -1,15 +1,34 @@
--- Alert exposure per lane and severity, with the contract variance billed on that lane inside alert windows.
-with alert_variance as (
-    select
-        a.alert_id,
-        sum(c.contract_variance) filter (where c.has_valid_weight) as contract_variance_in_window,
-        count(c.shipment_id) as shipments_in_window
-    from {{ ref('stg_operational_alerts') }} a
-    left join {{ ref('int_shipment_costs') }} c
+-- Alert exposure per lane, mode and severity. Shipments are matched on lane, mode, carrier scope and
+-- alert window, and each shipment counts once per group even when alert windows overlap.
+with alerts as (
+    select * from {{ ref('stg_operational_alerts') }}
+),
+
+matched as (
+    select distinct
+        a.lane_id,
+        a.mode,
+        a.severity,
+        c.shipment_id,
+        c.contract_variance,
+        c.has_valid_weight
+    from alerts a
+    join {{ ref('int_shipment_costs') }} c
         on c.lane_id = a.lane_id
         and c.mode = a.mode
+        and (a.carrier_scope = 'ALL' or c.carrier_id = a.carrier_scope)
         and c.ship_date between a.window_start and a.window_end
-    group by a.alert_id
+),
+
+shipment_exposure as (
+    select
+        lane_id,
+        mode,
+        severity,
+        count(*) as shipments_in_windows,
+        sum(contract_variance) filter (where has_valid_weight) as contract_variance_in_windows
+    from matched
+    group by lane_id, mode, severity
 )
 
 select
@@ -19,8 +38,9 @@ select
     count(*) as alerts,
     sum(a.affected_shipment_count) as affected_shipments,
     sum(a.estimated_excess_cost) as estimated_excess_cost,
-    sum(v.contract_variance_in_window) as contract_variance_in_windows,
-    max(a.priority_score) as max_priority_score
-from {{ ref('stg_operational_alerts') }} a
-join alert_variance v using (alert_id)
+    max(a.priority_score) as max_priority_score,
+    coalesce(max(e.shipments_in_windows), 0) as shipments_in_windows,
+    max(e.contract_variance_in_windows) as contract_variance_in_windows
+from alerts a
+left join shipment_exposure e using (lane_id, mode, severity)
 group by a.lane_id, a.mode, a.severity

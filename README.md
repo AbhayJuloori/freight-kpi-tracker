@@ -138,8 +138,14 @@ DAG: six `stg_*` views over the run tables, then `int_shipment_costs`, then thre
 
 - `int_shipment_costs` reprices every shipment. The contract base cost is the greater of weight x
   rate per cwt and the minimum charge. The fuel surcharge comes from the published curve for the
-  shipment's mode and week. A variance over $0.02 is a billing exception; base and fuel are each
-  rounded to the cent.
+  shipment's mode and week. A variance over $0.02 from the unrounded contract cost is a billing
+  exception: billing rounds base, fuel and total, each by at most half a cent, so a correct
+  invoice stays within about 1.6 cents. The data has no distance, so the unit cost is cost per lb,
+  not cost per mile.
+- `mart_lane_week_kpis` adds detector exposure per lane-week: shipments flagged by any detector,
+  shipments scoring 0.8 to 1.0 of a detector threshold, and the highest score-to-threshold ratio.
+- `mart_alert_exposure` matches shipments to alerts on lane, mode, carrier scope and window, and
+  counts each shipment once per lane, mode and severity when windows overlap.
 - Tests: `unique`, `not_null` and `accepted_values` on keys and enums, plus `relationships` from
   shipments to rate cards and from flags to shipments. A custom `unique_combination` test checks
   mart grains. Singular tests check three things: billed components add up, the lane-week mart
@@ -150,7 +156,8 @@ make fixture
 make dbt        # installs the [dbt] extra, then dbt build: 10 models, 27 tests
 ```
 
-On the 5,000-shipment fixture, the repricing rule marks 270 shipments. Every one is an injected
+On the 5,000-shipment fixture (`dbt/results/billing_exception_quality.csv`, written by the
+build), the repricing rule marks 270 shipments. Every one is an injected
 anomaly, and none of the 4,653 clean shipments is marked. It catches all carrier overcharge (75),
 duplicate fuel surcharge (49), persistent lane drift (60) and rate card override (49) anomalies.
 It catches 37 of 49 weight-class mismatches. Service deterioration and data-quality corruption
