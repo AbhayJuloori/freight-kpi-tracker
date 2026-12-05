@@ -1,0 +1,56 @@
+version: 2
+
+models:
+  - name: stg_shipments
+    description: One row per shipment, as billed.
+    columns:
+      - name: shipment_id
+        data_tests: [unique, not_null]
+      - name: mode
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [FTL, LTL, PARCEL]
+      - name: rate_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_carrier_rates')
+                field: rate_id
+      - name: total_cost
+        data_tests: [not_null]
+  - name: stg_carrier_rates
+    description: Contract rate cards, one row per rate id.
+    columns:
+      - name: rate_id
+        data_tests: [unique, not_null]
+  - name: stg_fuel_surcharges
+    description: Published fuel surcharge curve, one row per mode and week.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [mode, week_start]
+  - name: stg_operational_alerts
+    columns:
+      - name: alert_id
+        data_tests: [unique, not_null]
+      - name: severity
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [low, medium, high, critical]
+  - name: stg_anomaly_flags
+    columns:
+      - name: flag_id
+        data_tests: [unique, not_null]
+      - name: shipment_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_shipments')
+                field: shipment_id
+  - name: stg_anomaly_ground_truth
+    columns:
+      - name: shipment_id
+        data_tests: [unique, not_null]

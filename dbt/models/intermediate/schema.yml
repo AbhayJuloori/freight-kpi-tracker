@@ -1,0 +1,10 @@
+version: 2
+
+models:
+  - name: int_shipment_costs
+    description: '{{ doc("int_shipment_costs") }}'
+    columns:
+      - name: shipment_id
+        data_tests: [unique, not_null]
+      - name: contract_total_cost
+        data_tests: [not_null]

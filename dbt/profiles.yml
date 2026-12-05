@@ -1,0 +1,8 @@
+# Local DuckDB file; the Snowflake loader in scripts/ is separate and untouched.
+freight_kpi:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('FREIGHT_DBT_DB', 'target/freight.duckdb') }}"
+      threads: 4

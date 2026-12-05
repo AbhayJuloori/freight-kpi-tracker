@@ -128,10 +128,47 @@ make export-portfolio \
 New builds are immutable and refuse to overwrite an existing run. Public export is staged and
 validated before atomically replacing the exact target bundle.
 
+## dbt models
+
+`dbt/` holds a dbt project that runs on a local DuckDB file over one run's Parquet tables. It does
+not use Snowflake.
+
+DAG: six `stg_*` views over the run tables, then `int_shipment_costs`, then three marts:
+`mart_lane_week_kpis`, `mart_alert_exposure` and `mart_billing_exception_quality`. Model docs are dbt `{% docs %}` blocks in `dbt/models/docs.md`; `dbt docs generate` builds the catalog.
+
+- `int_shipment_costs` reprices every shipment. The contract base cost is the greater of weight x
+  rate per cwt and the minimum charge. The fuel surcharge comes from the published curve for the
+  shipment's mode and week. A variance over $0.02 from the unrounded contract cost is a billing
+  exception: billing rounds base, fuel and total, each by at most half a cent, so a correct
+  invoice stays within about 1.6 cents. The data has no distance, so the unit cost is cost per lb,
+  not cost per mile.
+- `mart_lane_week_kpis` adds detector exposure per lane-week: shipments flagged by any detector,
+  shipments scoring 0.8 to 1.0 of a detector threshold, and the highest score-to-threshold ratio.
+- `mart_alert_exposure` matches shipments to alerts on lane, mode, carrier scope and window, and
+  counts each shipment once per lane, mode and severity when windows overlap.
+- Tests: `unique`, `not_null` and `accepted_values` on keys and enums, plus `relationships` from
+  shipments to rate cards and from flags to shipments. A custom `unique_combination` test checks
+  mart grains. Singular tests check three things: billed components add up, the lane-week mart
+  keeps every shipment and dollar, and no clean shipment is a billing exception (within two cents of contract).
+
+```bash
+make fixture
+make dbt        # installs the [dbt] extra, then dbt build: 10 models, 27 tests
+```
+
+On the 5,000-shipment fixture (`dbt/results/billing_exception_quality.csv`, written by the
+build), the repricing rule marks 270 shipments. Every one is an injected
+anomaly, and none of the 4,653 clean shipments is marked. It catches all carrier overcharge (75),
+duplicate fuel surcharge (49), persistent lane drift (60) and rate card override (49) anomalies.
+It catches 37 of 49 weight-class mismatches. Service deterioration and data-quality corruption
+are not billing errors, and the rule does not target them. The generator bills with the same
+contract formula, so this checks the warehouse logic, not detector skill on real invoices. CI
+runs `make dbt` after the tests.
+
 ## Current and historical stack
 
 Current: Python 3.11, pandas, NumPy, PyArrow/Parquet, DuckDB as an optional embedded analytical
-dependency, pytest, and Ruff. The public interface is a statically hosted Next.js application.
+dependency, dbt-duckdb models and tests, pytest, and Ruff. The public interface is a statically hosted Next.js application.
 
 Historical: Snowflake warehousing, SQL analytical views, Power BI-ready extracts, and a Dash
 dashboard. The expired trial account and removed key are not runtime requirements. See
