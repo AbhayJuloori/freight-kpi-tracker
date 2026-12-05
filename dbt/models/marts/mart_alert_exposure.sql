@@ -1,5 +1,5 @@
--- Alert exposure per lane, mode and severity. Shipments are matched on lane, mode, carrier scope and
--- alert window, and each shipment counts once per group even when alert windows overlap.
+-- Alert exposure per lane, mode and severity. Shipments are matched on lane, mode (or ALL), carrier scope
+-- (or ALL) and alert window by shipment week, and each shipment counts once per group even when alert windows overlap.
 with alerts as (
     select * from {{ ref('stg_operational_alerts') }}
 ),
@@ -15,9 +15,9 @@ matched as (
     from alerts a
     join {{ ref('int_shipment_costs') }} c
         on c.lane_id = a.lane_id
-        and c.mode = a.mode
+        and (a.mode = 'ALL' or c.mode = a.mode)
         and (a.carrier_scope = 'ALL' or c.carrier_id = a.carrier_scope)
-        and c.ship_date between a.window_start and a.window_end
+        and c.week_start between a.window_start and a.window_end  -- the tracker windows by week start
 ),
 
 shipment_exposure as (

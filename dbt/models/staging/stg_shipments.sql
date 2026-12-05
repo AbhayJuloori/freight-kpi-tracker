@@ -8,7 +8,8 @@ select
     carrier_id,
     mode,
     weight_lbs,
-    weight_lbs > 0 as has_valid_weight,
+    -- same rule as the tracker's trusted monetary values (baselines.MAX_TRUSTED_WEIGHT_LBS)
+    weight_lbs > 0 and weight_lbs <= 1000000 as has_valid_weight,
     freight_class,
     rate_id,
     base_rate_per_cwt as billed_rate_per_cwt,

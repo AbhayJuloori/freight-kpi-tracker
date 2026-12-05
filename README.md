@@ -134,7 +134,7 @@ validated before atomically replacing the exact target bundle.
 not use Snowflake.
 
 DAG: six `stg_*` views over the run tables, then `int_shipment_costs`, then three marts:
-`mart_lane_week_kpis`, `mart_alert_exposure` and `mart_billing_exception_quality`.
+`mart_lane_week_kpis`, `mart_alert_exposure` and `mart_billing_exception_quality`. Model docs are dbt `{% docs %}` blocks in `dbt/models/docs.md`; `dbt docs generate` builds the catalog.
 
 - `int_shipment_costs` reprices every shipment. The contract base cost is the greater of weight x
   rate per cwt and the minimum charge. The fuel surcharge comes from the published curve for the
@@ -149,7 +149,7 @@ DAG: six `stg_*` views over the run tables, then `int_shipment_costs`, then thre
 - Tests: `unique`, `not_null` and `accepted_values` on keys and enums, plus `relationships` from
   shipments to rate cards and from flags to shipments. A custom `unique_combination` test checks
   mart grains. Singular tests check three things: billed components add up, the lane-week mart
-  keeps every shipment and dollar, and clean shipments reprice to the billed amount.
+  keeps every shipment and dollar, and no clean shipment is a billing exception (within two cents of contract).
 
 ```bash
 make fixture

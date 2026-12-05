@@ -2,13 +2,7 @@ version: 2
 
 models:
   - name: int_shipment_costs
-    description: >
-      Each shipment repriced from its contract rate card (greater of weight x rate per cwt and the minimum
-      charge) and the published fuel surcharge for its mode and week. contract_variance is billed minus
-      contract cost; is_billing_exception marks variances over two cents on shipments with a valid weight. The comparison uses the
-      unrounded contract cost; billing rounds three times (base, fuel, total), each by at most half a cent,
-      so a correct invoice lands within about 1.6 cents of it. Distance is not in the data, so there is no
-      cost per mile; cost_per_lb is the unit cost.
+    description: '{{ doc("int_shipment_costs") }}'
     columns:
       - name: shipment_id
         data_tests: [unique, not_null]

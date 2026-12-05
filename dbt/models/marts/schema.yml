@@ -2,19 +2,19 @@ version: 2
 
 models:
   - name: mart_lane_week_kpis
-    description: Lane, mode and week KPIs - cost, cost per lb, on-time rate, contract variance and flag counts.
+    description: '{{ doc("mart_lane_week_kpis") }}'
     data_tests:
       - unique_combination:
           arguments:
             columns: [lane_id, mode, week_start]
   - name: mart_alert_exposure
-    description: Operational alert exposure by lane, mode and severity.
+    description: '{{ doc("mart_alert_exposure") }}'
     data_tests:
       - unique_combination:
           arguments:
             columns: [lane_id, mode, severity]
   - name: mart_billing_exception_quality
-    description: Share of each injected anomaly type caught by the contract repricing rule.
+    description: '{{ doc("mart_billing_exception_quality") }}'
     columns:
       - name: anomaly_type
         data_tests: [unique, not_null]
