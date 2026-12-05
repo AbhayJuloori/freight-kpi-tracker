@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: freight_run
+    description: Parquet tables written by `freight-v2 build` for one run (set FREIGHT_RUN_DIR to the run folder).
+    meta:
+      external_location: "{{ env_var('FREIGHT_RUN_DIR') }}/{name}.parquet"
+    tables:
+      - name: shipments
+      - name: carrier_rates
+      - name: fuel_surcharges
+      - name: operational_alerts
+      - name: anomaly_flags
+      - name: anomaly_ground_truth

@@ -1,0 +1,13 @@
+version: 2
+
+models:
+  - name: int_shipment_costs
+    description: >
+      Each shipment repriced from its contract rate card (greater of weight x rate per cwt and the minimum
+      charge) and the published fuel surcharge for its mode and week. contract_variance is billed minus
+      contract cost; is_billing_exception marks variances over two cents (base and fuel are each rounded to the cent) on shipments with a valid weight.
+    columns:
+      - name: shipment_id
+        data_tests: [unique, not_null]
+      - name: contract_total_cost
+        data_tests: [not_null]

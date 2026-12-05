@@ -7,7 +7,7 @@ ARTIFACT_ROOT ?= artifacts/runs
 FIXTURE_DIR ?= $(CURDIR)/.fixture
 PORTFOLIO_DATA ?=
 
-.PHONY: install test lint format-check fixture run export-portfolio clean
+.PHONY: install test lint format-check fixture dbt run export-portfolio clean
 
 install:
 	$(BOOTSTRAP_PYTHON) -m venv $(VENV)
@@ -25,6 +25,13 @@ format-check:
 
 fixture:
 	$(FREIGHT) build --seed-source TEST --rows 5000 --output "$(FIXTURE_DIR)"
+
+# dbt models and tests over one fixture run's Parquet tables, on a local DuckDB file (not Snowflake)
+dbt:
+	$(PIP) install -q -e '.[dbt]'
+	@run_dir=$$(ls -d "$(FIXTURE_DIR)"/test-*/ | head -1); \
+	test -n "$$run_dir" || { echo "Run make fixture first" >&2; exit 2; }; \
+	cd dbt && FREIGHT_RUN_DIR="$$run_dir" ../$(VENV)/bin/dbt build --profiles-dir .
 
 run:
 	$(FREIGHT) build --seed-source TEST --rows 5000 --output $(ARTIFACT_ROOT)

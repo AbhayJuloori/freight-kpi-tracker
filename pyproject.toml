@@ -20,6 +20,10 @@ dev = [
   "pytest==9.1.1",
   "ruff==0.15.22",
 ]
+dbt = [
+  "dbt-core==1.12.8",
+  "dbt-duckdb==1.11.1",
+]
 legacy = [
   "snowflake-connector-python==3.7.0",
   "python-dotenv==1.2.1",

@@ -20,3 +20,5 @@ dist/
 *.parquet
 notebooks/.ipynb_checkpoints/
 .worktrees/
+dbt/target/
+dbt/logs/

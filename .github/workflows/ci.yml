@@ -18,3 +18,5 @@ jobs:
           python-version-file: .python-version
       - run: make install
       - run: make test
+      - run: make fixture
+      - run: make dbt
