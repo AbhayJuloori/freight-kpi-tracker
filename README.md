@@ -201,6 +201,45 @@ total, the accrual total and the 27 review flags matched the pandas figures abov
 workbook and check the sheet names, the formula cells, the conditional formatting rule, the named
 inputs, the status validation and the row counts against the run.
 
+## Secure partner data exchange
+
+`freight-v2 exchange-export` and `exchange-import` ([`src/freight_v2/exchange.py`](src/freight_v2/exchange.py))
+move one run's shipments to a partner and back with these controls:
+
+- **Masking.** Shipment, carrier and rate IDs become salted SHA-256 digests. City names are dropped and only states are kept. The run has no free-text contact fields, so city is the most specific location detail it carries.
+- **Encryption.** The Parquet extract is encrypted with Fernet (AES-128-CBC with an HMAC-SHA256 tag), so a changed byte fails decryption.
+- **Manifest.** It records row count, columns, cost and weight totals, SHA-256 of the plaintext and the ciphertext, and an HMAC-SHA256 signature keyed with the exchange key. Someone without the key cannot edit the manifest to match a tampered file.
+- **Secrets.** The key comes from `FREIGHT_EXCHANGE_KEY` and the salt from `FREIGHT_EXCHANGE_SALT`. Neither is written to disk or committed. `make exchange-demo` generates a throwaway pair for one shell.
+
+**Failure behavior.** Import runs these checks in order and stops at the first failure. It then exits with status 1, names the check, and writes nothing to the output folder:
+
+1. Manifest signature. Fails on an edited manifest or the wrong key.
+2. Ciphertext checksum.
+3. Fernet decryption. Fails on the wrong key or a tampered token.
+4. Plaintext checksum.
+5. Row count and totals against the manifest.
+6. With `--source-run-dir`: row count, totals and the set of masked shipment IDs against the source run.
+
+A load that drops or duplicates rows, or changes a cost, fails reconciliation instead of loading partly.
+
+```bash
+make fixture
+make exchange-demo   # export, then import and reconcile against the source run
+```
+
+On the 5,000-shipment fixture, all ten checks pass: 5,000 rows, total cost $3,738,574.41 and
+weight 45,329,790.4 lbs match the source, and 0 masked IDs differ. Tests cover:
+
+- a round trip;
+- masked IDs and dropped cities in the extract, with no raw IDs in the ciphertext or manifest;
+- a tampered file, caught by its checksum;
+- a tampered file with a recomputed checksum, caught by the signature;
+- a wrong key;
+- a signed manifest whose row count disagrees with the file;
+- a source run with one row missing;
+- missing environment secrets;
+- a failed CLI import, which writes no output.
+
 ## Current and historical stack
 
 Current: Python 3.11, pandas, NumPy, PyArrow/Parquet, DuckDB as an optional embedded analytical

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -60,6 +61,18 @@ def build_parser() -> argparse.ArgumentParser:
     workbook.add_argument("--output", type=Path, required=True)
     workbook.add_argument("--threshold", type=float, default=0.02)
     workbook.add_argument("--invoice-lag-days", type=int, default=10)
+
+    exchange_out = subcommands.add_parser(
+        "exchange-export", help="mask, encrypt and sign a partner extract (keys from env)"
+    )
+    exchange_out.add_argument("--run-dir", type=Path, required=True)
+    exchange_out.add_argument("--output", type=Path, required=True)
+    exchange_in = subcommands.add_parser(
+        "exchange-import", help="verify, decrypt and reconcile a partner extract (keys from env)"
+    )
+    exchange_in.add_argument("--exchange-dir", type=Path, required=True)
+    exchange_in.add_argument("--source-run-dir", type=Path)
+    exchange_in.add_argument("--output", type=Path, required=True)
     return parser
 
 
@@ -78,6 +91,28 @@ def main(argv: Sequence[str] | None = None) -> int:
             invoice_lag_days=arguments.invoice_lag_days,
         )
         print(json.dumps(summary, indent=2))
+        return 0
+    if arguments.command in ("exchange-export", "exchange-import"):
+        import json
+
+        from freight_v2.exchange import ExchangeError, export_partner, import_partner
+
+        try:
+            if arguments.command == "exchange-export":
+                result = export_partner(arguments.run_dir, arguments.output)
+            else:
+                extract, result = import_partner(
+                    arguments.exchange_dir, source_run_dir=arguments.source_run_dir
+                )
+                arguments.output.mkdir(parents=True, exist_ok=True)
+                extract.to_parquet(arguments.output / "partner_extract.parquet", index=False)
+                (arguments.output / "reconciliation.json").write_text(
+                    json.dumps(result, indent=2) + "\n"
+                )
+        except ExchangeError as err:
+            print(f"exchange failed: {err}", file=sys.stderr)
+            return 1
+        print(json.dumps(result, indent=2))
         return 0
     if arguments.command == "build":
         path = build_run(
