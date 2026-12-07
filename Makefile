@@ -7,7 +7,7 @@ ARTIFACT_ROOT ?= artifacts/runs
 FIXTURE_DIR ?= $(CURDIR)/.fixture
 PORTFOLIO_DATA ?=
 
-.PHONY: install test lint format-check fixture dbt workbook exchange-demo run export-portfolio clean
+.PHONY: install test lint format-check fixture dbt dbt-snowflake workbook exchange-demo run export-portfolio clean
 
 install:
 	$(BOOTSTRAP_PYTHON) -m venv $(VENV)
@@ -18,10 +18,10 @@ test:
 	$(PYTHON) -m pytest tests/ -q
 
 lint:
-	$(VENV)/bin/ruff check src tests scripts/load_snowflake.py scripts/validate_load.py
+	$(VENV)/bin/ruff check src tests scripts/load_snowflake.py scripts/validate_load.py scripts/snowflake_dbt.py
 
 format-check:
-	$(VENV)/bin/ruff format --check src tests scripts/load_snowflake.py scripts/validate_load.py
+	$(VENV)/bin/ruff format --check src tests scripts/load_snowflake.py scripts/validate_load.py scripts/snowflake_dbt.py
 
 fixture:
 	$(FREIGHT) build --seed-source TEST --rows 5000 --output "$(FIXTURE_DIR)"
@@ -32,6 +32,16 @@ dbt:
 	@run_dir=$$(ls -d "$(FIXTURE_DIR)"/test-*/ | head -1); \
 	test -n "$$run_dir" || { echo "Run make fixture first" >&2; exit 2; }; \
 	cd dbt && FREIGHT_RUN_DIR="$$run_dir" ../$(VENV)/bin/dbt build --profiles-dir .
+
+# Same dbt project on Snowflake: load the run into RAW, build, then write evidence to docs/snowflake
+# (marts pulled from Snowflake, parity with the DuckDB build, dbt query IDs). Needs SNOWFLAKE_ACCOUNT,
+# SNOWFLAKE_USER and SNOWFLAKE_PRIVATE_KEY_FILE in the environment; not run in CI.
+dbt-snowflake: dbt
+	$(PIP) install -q -e '.[snowflake]'
+	@run_dir=$$(ls -d "$(FIXTURE_DIR)"/test-*/ | head -1); \
+	$(PYTHON) scripts/snowflake_dbt.py load --run-dir "$$run_dir" && \
+	cd dbt && FREIGHT_RUN_DIR="$$run_dir" ../$(VENV)/bin/dbt build --target snowflake --profiles-dir . && \
+	cd .. && $(PYTHON) scripts/snowflake_dbt.py evidence --output docs/snowflake
 
 # Excel variance / accrual / exceptions workbook from one fixture run (synthetic data)
 workbook:

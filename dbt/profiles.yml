@@ -1,8 +1,20 @@
-# Local DuckDB file; the Snowflake loader in scripts/ is separate and untouched.
+# dev: local DuckDB file. snowflake: key-pair auth; every connection value comes from the environment
+# (see `make dbt-snowflake`), and the private key stays outside the repository.
 freight_kpi:
   target: dev
   outputs:
     dev:
       type: duckdb
       path: "{{ env_var('FREIGHT_DBT_DB', 'target/freight.duckdb') }}"
+      threads: 4
+    snowflake:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_FILE') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'ACCOUNTADMIN') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'COMPUTE_WH') }}"
+      database: "{{ env_var('FREIGHT_SNOWFLAKE_DATABASE', 'FREIGHT_KPI') }}"
+      schema: ANALYTICS
+      query_tag: freight_kpi_dbt  # lets the evidence step find the queries dbt issued
       threads: 4

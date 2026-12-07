@@ -26,7 +26,7 @@ shipment_exposure as (
         mode,
         severity,
         count(*) as shipments_in_windows,
-        sum(contract_variance) filter (where has_valid_weight) as contract_variance_in_windows
+        sum(case when has_valid_weight then contract_variance end) as contract_variance_in_windows
     from matched
     group by lane_id, mode, severity
 )

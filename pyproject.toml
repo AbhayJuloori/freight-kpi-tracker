@@ -32,6 +32,12 @@ dbt = [
   "dbt-core==1.12.8",
   "dbt-duckdb==1.11.1",
 ]
+snowflake = [
+  "dbt-core==1.12.8",
+  "dbt-duckdb==1.11.1",
+  "dbt-snowflake==1.12.6",
+  "snowflake-connector-python[pandas]==5.3.0",
+]
 legacy = [
   "snowflake-connector-python==3.7.0",
   "python-dotenv==1.2.1",

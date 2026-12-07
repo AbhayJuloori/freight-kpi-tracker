@@ -1,7 +1,7 @@
 select
     shipment_id,
     cast(ship_date as date) as ship_date,
-    cast(date_trunc('week', ship_date) as date) as week_start,
+    cast(date_trunc('week', cast(ship_date as date)) as date) as week_start,
     lane_id,
     origin_state,
     destination_state,

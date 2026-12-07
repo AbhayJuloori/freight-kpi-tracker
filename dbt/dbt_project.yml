@@ -8,6 +8,8 @@ test-paths: ["tests"]
 macro-paths: ["macros"]
 target-path: target
 clean-targets: ["target"]
+# lets scripts/snowflake_dbt.py pick out one build's queries from Snowflake query history
+query-comment: "freight_kpi dbt invocation {{ invocation_id }}"
 
 models:
   freight_kpi:

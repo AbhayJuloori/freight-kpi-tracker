@@ -130,8 +130,8 @@ validated before atomically replacing the exact target bundle.
 
 ## dbt models
 
-`dbt/` holds a dbt project that runs on a local DuckDB file over one run's Parquet tables. It does
-not use Snowflake.
+`dbt/` holds a dbt project over one run's Parquet tables. The same SQL runs on two targets: `dev`,
+a local DuckDB file (what CI runs), and `snowflake` (see [Snowflake run](#snowflake-run) below).
 
 DAG: six `stg_*` views over the run tables, then `int_shipment_costs`, then three marts:
 `mart_lane_week_kpis`, `mart_alert_exposure` and `mart_billing_exception_quality`. Model docs are dbt `{% docs %}` blocks in `dbt/models/docs.md`; `dbt docs generate` builds the catalog.
@@ -164,6 +164,38 @@ It catches 37 of 49 weight-class mismatches. Service deterioration and data-qual
 are not billing errors, and the rule does not target them. The generator bills with the same
 contract formula, so this checks the warehouse logic, not detector skill on real invoices. CI
 runs `make dbt` after the tests.
+
+### Snowflake run
+
+`make dbt-snowflake` loads the fixture run's six Parquet tables into `FREIGHT_KPI.RAW` with the
+Snowflake connector (`write_pandas`), runs `dbt build --target snowflake`, then writes evidence to
+`docs/snowflake/` (`scripts/snowflake_dbt.py`, kept outside the `freight_v2` package so the
+runtime never imports Snowflake). Auth is key-pair: the account, user and
+private-key path come from the environment, and the key must live outside the repository. CI does
+not run it.
+
+To run on both targets, the marts use `sum(case when ...)` instead of DuckDB's aggregate `filter`
+clause, and the CSV export hook runs only on DuckDB.
+
+Run on 2026-12-07 (Snowflake 10.43.102, AWS us-east-2, X-Small warehouse, dbt 1.12.8):
+
+- RAW load: 5,000 shipments, 288 rate cards, 234 fuel weeks, 323 alerts, 30,000 detector flags and
+  5,000 ground-truth rows.
+- `dbt build`: 37 of 37 nodes passed (10 models, 27 tests) in 7.5 s.
+- Parity: every row and column of all three marts pulled back from Snowflake matches the DuckDB
+  build of the same run (906 lane-week rows, 27 alert-exposure rows, 8 anomaly-type rows; numbers
+  within 1e-6 relative).
+
+The evidence stays in the repository after the trial account ends:
+
+- `docs/snowflake/run_summary.json`: versions, row counts, dbt status counts and the parity result.
+- `docs/snowflake/marts/*.csv`: the marts as pulled from Snowflake.
+- `docs/snowflake/dbt_query_history.csv`: the 40 Snowflake query IDs that build issued, all
+  successful, from `information_schema.query_history` filtered on the dbt query tag and the
+  invocation id that `query-comment` writes into each query.
+- `docs/snowflake/snowsight_lane_week_mart.jpg`: the lane-week mart queried in Snowsight.
+
+The account identifier and user are not written to these files.
 
 ## Excel variance and accrual workbook
 
@@ -243,7 +275,7 @@ weight 45,329,790.4 lbs match the source, and 0 masked IDs differ. Tests cover:
 ## Current and historical stack
 
 Current: Python 3.11, pandas, NumPy, PyArrow/Parquet, DuckDB as an optional embedded analytical
-dependency, dbt-duckdb models and tests, pytest, and Ruff. The public interface is a statically hosted Next.js application.
+dependency, dbt models and tests (DuckDB in CI, also run on Snowflake), pytest, and Ruff. The public interface is a statically hosted Next.js application.
 
 Historical: Snowflake warehousing, SQL analytical views, Power BI-ready extracts, and a Dash
 dashboard. The expired trial account and removed key are not runtime requirements. See
