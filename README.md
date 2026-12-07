@@ -227,7 +227,7 @@ make fixture
 make exchange-demo   # export, then import and reconcile against the source run
 ```
 
-On the 5,000-shipment fixture, all ten checks pass: 5,000 rows, total cost $3,738,574.41 and
+On the 5,000-shipment fixture, all nine checks pass: 5,000 rows, total cost $3,738,574.41 and
 weight 45,329,790.4 lbs match the source, and 0 masked IDs differ. Tests cover:
 
 - a round trip;
