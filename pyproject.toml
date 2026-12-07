@@ -19,6 +19,10 @@ dependencies = [
 dev = [
   "pytest==9.1.1",
   "ruff==0.15.22",
+  "openpyxl==3.1.5",
+]
+excel = [
+  "openpyxl==3.1.5",
 ]
 dbt = [
   "dbt-core==1.12.8",

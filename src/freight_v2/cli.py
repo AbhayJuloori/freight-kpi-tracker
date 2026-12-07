@@ -52,12 +52,33 @@ def build_parser() -> argparse.ArgumentParser:
     export_choice.add_argument("--run")
     export_choice.add_argument("--latest", action="store_true")
     export.add_argument("--output", type=Path, required=True)
+
+    workbook = subcommands.add_parser(
+        "workbook", help="write the Excel variance, accrual and exceptions workbook for one run"
+    )
+    workbook.add_argument("--run-dir", type=Path, required=True)
+    workbook.add_argument("--output", type=Path, required=True)
+    workbook.add_argument("--threshold", type=float, default=0.02)
+    workbook.add_argument("--invoice-lag-days", type=int, default=10)
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the Freight v2 command-line interface."""
     arguments = build_parser().parse_args(argv)
+    if arguments.command == "workbook":
+        import json
+
+        from freight_v2.workbook import build_workbook
+
+        summary = build_workbook(
+            arguments.run_dir,
+            arguments.output,
+            threshold=arguments.threshold,
+            invoice_lag_days=arguments.invoice_lag_days,
+        )
+        print(json.dumps(summary, indent=2))
+        return 0
     if arguments.command == "build":
         path = build_run(
             artifact_root=arguments.output,

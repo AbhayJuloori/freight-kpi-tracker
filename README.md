@@ -165,6 +165,42 @@ are not billing errors, and the rule does not target them. The generator bills w
 contract formula, so this checks the warehouse logic, not detector skill on real invoices. CI
 runs `make dbt` after the tests.
 
+## Excel variance and accrual workbook
+
+`make workbook` writes `results/freight_variance.xlsx` from one fixture run
+([`src/freight_v2/workbook.py`](src/freight_v2/workbook.py)). Every figure in it comes from the
+synthetic run, and the Assumptions sheet says so.
+
+| Sheet | Contents |
+|---|---|
+| Assumptions | Variance threshold (2%), invoice lag (10 days) and period-end cutoff, as named cells the formulas read (`VarianceThreshold`, `InvoiceLagDays`, `Cutoff`) |
+| Shipments | One row per shipment with billed cost and contract-rate cost, the source rows for every formula |
+| Cost by Lane | Billed cost per lane and month as `SUMIFS` over Shipments, with row and column totals |
+| Budget vs Actual | Per month and lane: contract-rate budget, billed actual, variance and variance %, all formulas; a `Review` flag and conditional shading where the variance % exceeds the threshold |
+| Accruals | Shipments delivered by the cutoff but inside the invoice lag, so not yet invoiced, accrued at contract-rate cost, with a `SUM` total |
+| Exceptions | Shipments flagged by the cost reconciliation detectors (IQR, robust residual), with billed vs contract variance, an owner column and a status drop-down (Open, In review, Resolved) |
+
+The budget is what each month's shipments cost at contract rates and the published fuel curve, the
+same repricing as `int_shipment_costs`. The data has no invoice dates, so the 10-day invoice lag is
+an assumption you can change on the Assumptions sheet.
+
+```bash
+make fixture
+make workbook   # installs the [excel] extra (openpyxl), then writes the workbook
+```
+
+On the 5,000-shipment fixture (4 lanes, 18 months, cutoff 2024-06-30):
+
+- Billed cost is $3,738,574.41 against a contract-rate budget of $3,688,071.14, $50,503.27 (1.4%) over.
+- 27 of 72 lane-months exceed the 2% threshold.
+- 80 shipments delivered in the last 10 days accrue $54,195.60.
+- 249 shipments sit on the exceptions sheet.
+
+The formulas were checked by recalculating the workbook with the `formulas` package. The grand
+total, the accrual total and the 27 review flags matched the pandas figures above. Tests open the
+workbook and check the sheet names, the formula cells, the conditional formatting rule, the named
+inputs, the status validation and the row counts against the run.
+
 ## Current and historical stack
 
 Current: Python 3.11, pandas, NumPy, PyArrow/Parquet, DuckDB as an optional embedded analytical
