@@ -21,3 +21,4 @@ jobs:
       - run: make fixture
       - run: make dbt
       - run: make workbook
+      - run: make exchange-demo

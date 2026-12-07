@@ -7,7 +7,7 @@ ARTIFACT_ROOT ?= artifacts/runs
 FIXTURE_DIR ?= $(CURDIR)/.fixture
 PORTFOLIO_DATA ?=
 
-.PHONY: install test lint format-check fixture dbt workbook run export-portfolio clean
+.PHONY: install test lint format-check fixture dbt workbook exchange-demo run export-portfolio clean
 
 install:
 	$(BOOTSTRAP_PYTHON) -m venv $(VENV)
@@ -39,6 +39,16 @@ workbook:
 	@run_dir=$$(ls -d "$(FIXTURE_DIR)"/test-*/ | head -1); \
 	test -n "$$run_dir" || { echo "Run make fixture first" >&2; exit 2; }; \
 	$(FREIGHT) workbook --run-dir "$$run_dir" --output results/freight_variance.xlsx
+
+# Round trip with throwaway key and salt generated for this shell only (never written to disk)
+exchange-demo:
+	$(PIP) install -q -e '.[exchange]'
+	@run_dir=$$(ls -d "$(FIXTURE_DIR)"/test-*/ | head -1); \
+	test -n "$$run_dir" || { echo "Run make fixture first" >&2; exit 2; }; \
+	export FREIGHT_EXCHANGE_KEY=$$($(PYTHON) -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())'); \
+	export FREIGHT_EXCHANGE_SALT=$$($(PYTHON) -c 'import secrets; print(secrets.token_hex(16))'); \
+	$(FREIGHT) exchange-export --run-dir "$$run_dir" --output results/exchange/outbound && \
+	$(FREIGHT) exchange-import --exchange-dir results/exchange/outbound --source-run-dir "$$run_dir" --output results/exchange/inbound
 
 run:
 	$(FREIGHT) build --seed-source TEST --rows 5000 --output $(ARTIFACT_ROOT)
