@@ -1,0 +1,9 @@
+anomaly_type,shipments,billing_exceptions,exception_rate
+NONE,4653,0,0.0
+carrier_overcharge,75,75,1.0
+data_quality_corruption,25,0,0.0
+duplicate_fuel_surcharge,49,49,1.0
+persistent_lane_drift,60,60,1.0
+rate_card_override,49,49,1.0
+service_deterioration,40,0,0.0
+weight_class_mismatch,49,37,0.755102

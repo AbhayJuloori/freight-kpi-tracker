@@ -1,0 +1,48 @@
+{
+  "captured_at": "2026-12-07T21:20:57+00:00",
+  "snowflake_version": "10.43.102",
+  "snowflake_region": "AWS_US_EAST_2",
+  "database": "FREIGHT_KPI",
+  "dbt": {
+    "version": "1.12.8",
+    "generated_at": "2026-12-07T21:20:51.953101Z",
+    "invocation_id": "4364100f-99d7-47cf-88ca-bac9ebca87c7",
+    "args": "build snowflake",
+    "nodes": 37,
+    "status_counts": {
+      "pass": 27,
+      "success": 10
+    },
+    "elapsed_seconds": 7.5
+  },
+  "raw_rows": {
+    "shipments": 5000,
+    "carrier_rates": 288,
+    "fuel_surcharges": 234,
+    "operational_alerts": 323,
+    "anomaly_flags": 30000,
+    "anomaly_ground_truth": 5000
+  },
+  "dbt_queries_tagged": 40,
+  "dbt_queries_succeeded": 40,
+  "mart_parity_with_duckdb": {
+    "mart_lane_week_kpis": {
+      "snowflake_rows": 906,
+      "duckdb_rows": 906,
+      "mismatched_columns": [],
+      "equal": true
+    },
+    "mart_alert_exposure": {
+      "snowflake_rows": 27,
+      "duckdb_rows": 27,
+      "mismatched_columns": [],
+      "equal": true
+    },
+    "mart_billing_exception_quality": {
+      "snowflake_rows": 8,
+      "duckdb_rows": 8,
+      "mismatched_columns": [],
+      "equal": true
+    }
+  }
+}

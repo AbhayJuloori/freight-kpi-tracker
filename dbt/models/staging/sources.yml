@@ -2,7 +2,10 @@ version: 2
 
 sources:
   - name: freight_run
-    description: Parquet tables written by `freight-v2 build` for one run (set FREIGHT_RUN_DIR to the run folder).
+    description: >
+      Parquet tables written by `freight-v2 build` for one run. DuckDB reads them in place (set
+      FREIGHT_RUN_DIR to the run folder); on Snowflake they are loaded first into the RAW schema.
+    schema: "{{ 'RAW' if target.type == 'snowflake' else 'main' }}"
     meta:
       external_location: "{{ env_var('FREIGHT_RUN_DIR') }}/{name}.parquet"
     tables:
